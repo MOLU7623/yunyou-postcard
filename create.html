@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>我也做一张 · 云游山歌明信片</title>
+<title>我也做一张 · 听见海岛之声</title>
 <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body { background: #111; color: #eee; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "微软雅黑", "Segoe UI", Roboto, sans-serif; padding: 22px 18px 40px; }
@@ -65,7 +65,7 @@
                 <div class="to" id="pvTo">To: </div>
                 <div class="msg" id="pvMsg">在这里写下你的寄语…</div>
                 <div class="songqr" id="songQRBox"><canvas id="songQRcv"></canvas><i>听山歌</i></div>
-                <div class="badge">云游山歌</div>
+                <div class="badge">听见海岛之声</div>
             </div>
         </div>
     </div>
@@ -302,7 +302,7 @@
         ctx.textAlign = 'left';
         ctx.fillStyle = '#999';
         ctx.font = '24px -apple-system, "PingFang SC", sans-serif';
-        ctx.fillText('云游山歌 · 数字明信片', pad, by + BH - 44);
+        ctx.fillText('听见海岛之声 · 数字明信片', pad, by + BH - 44);
 
         if (qs > 0) {
             ctx.textAlign = 'right';
@@ -365,7 +365,7 @@
             return;
         }
         var f = new File([lastBlob], 'yunyou-postcard.jpg', { type: 'image/jpeg' });
-        navigator.share({ files: [f], title: '云游山歌明信片', text: '我做了一张山歌明信片' })
+        navigator.share({ files: [f], title: '听见海岛之声', text: '我做了一张海岛之声明信片' })
             .catch(function () { });
     });
 })();
