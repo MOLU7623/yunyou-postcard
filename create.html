@@ -67,7 +67,6 @@
 <div class="wrap">
 
     <h1>做一张自己的明信片</h1>
-    <p class="sub">照片只在你手机上处理，不上传服务器<br>做好后存成图片，图片右下角带真二维码，别人也能扫</p>
 
     <div class="cardbox">
         <div class="card" id="card">
@@ -80,7 +79,6 @@
             </div>
         </div>
     </div>
-    <div class="hint">👆 点一下卡片可以翻转看背面</div>
 
     <label class="pick">
         <input type="file" id="file" accept="image/*">
@@ -88,7 +86,7 @@
     </label>
 
     <div class="song-pick">
-        <div class="song-pick-t">🎵 选一首山歌（背面红框里放它的码）</div>
+        <div class="song-pick-t">🎵 选一首山歌</div>
         <div id="songList"></div>
     </div>
 
@@ -135,7 +133,7 @@
         { id: 'dh2', title: '对花调前半 ②', audio: 'songs/song2.m4a' },
         { id: 'nan', title: '基本男调 · 山歌好唱口难开', audio: 'songs/song3.m4a' },
         { id: 'yz',  title: '瀛洲非遗歌三', audio: 'songs/song4.m4a' },
-        { id: 'g5',  title: '海岛山歌 ⑤', audio: 'songs/song5.mp3' }
+        { id: 'g5',  title: '潮水娘娘', audio: 'songs/song5.mp3' }
     ];
     function songById(id) {
         for (var i = 0; i < SONGS.length; i++) if (SONGS[i].id === id) return SONGS[i];
