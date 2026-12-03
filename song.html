@@ -54,9 +54,9 @@
 <div class="ring b"></div>
 
 <div class="wrap">
-    <div class="kicker">云 游 山 歌</div>
-    <h1>听一段山歌</h1>
-    <p class="sub">这张明信片背面的红框里，就是这一段声音<br>点一下圆钮，山歌就响起来了</p>
+    <div class="kicker">听 海 岛 山 歌</div>
+    <h1 id="songTitle">听一段山歌</h1>
+    <p class="sub" id="songSub">这张明信片背面的红框里，就是这一段声音<br>点一下圆钮，山歌就响起来了</p>
 
     <button class="play" id="play" aria-label="播放山歌">▶</button>
     <div class="bar"><i id="prog"></i></div>
@@ -71,26 +71,61 @@
 <div class="idle-note">听见海岛之声 · 数字明信片</div>
 
 <audio id="bgm" preload="auto" playsinline webkit-playsinline loop>
-    <source id="src1" src="./shange.mp3" type="audio/mpeg">
-    <source id="src2" src="./shange.wav" type="audio/wav">
+    <source id="bgmSrc" src="./shange.wav" type="audio/wav">
 </audio>
 
 <script>
 (function () {
     'use strict';
+
+    /* 曲目清单：与 data/songs.json 保持一致（本地文件模式下也能直接用） */
+    var SONGS = [
+        { id: 'dh1', title: '对花调前半 ①', audio: 'songs/song1.m4a' },
+        { id: 'dh2', title: '对花调前半 ②', audio: 'songs/song2.m4a' },
+        { id: 'nan', title: '基本男调 · 山歌好唱口难开', audio: 'songs/song3.m4a' },
+        { id: 'yz',  title: '瀛洲非遗歌三', audio: 'songs/song4.m4a' },
+        { id: 'g5',  title: '海岛山歌 ⑤', audio: 'songs/song5.mp3' }
+    ];
+
+    function songById(id) {
+        for (var i = 0; i < SONGS.length; i++) if (SONGS[i].id === id) return SONGS[i];
+        return null;
+    }
+    function audioType(path) {
+        if (/\.mp3($|\?)/i.test(path)) return 'audio/mpeg';
+        if (/\.wav($|\?)/i.test(path)) return 'audio/wav';
+        return 'audio/mp4';
+    }
+
     var audio = document.getElementById('bgm');
     var playBtn = document.getElementById('play');
     var prog = document.getElementById('prog');
     var cur = document.getElementById('cur');
     var dur = document.getElementById('dur');
     var tip = document.getElementById('tip');
+    var titleEl = document.getElementById('songTitle');
+    var subEl = document.getElementById('songSub');
+    var srcEl = document.getElementById('bgmSrc');
 
-    /* ?u= 可以换成任意音频直链（换成别的山歌录音时用） */
-    var u = /(?:^|[?&])u=([^&]+)/.exec(location.search);
-    if (u) {
-        var src2 = document.getElementById('src2');
-        src2.src = decodeURIComponent(u[1]);
+    /* 优先 ?song=曲目id；兼容旧版 ?u=音频直链；都没有就用默认占位山歌 */
+    var qs = new URLSearchParams(location.search);
+    var sid = (qs.get('song') || '').trim();
+    var song = sid ? songById(sid) : null;
+    var directU = (qs.get('u') || '').trim();
+
+    if (song) {
+        srcEl.src = './' + song.audio;
+        srcEl.type = audioType(song.audio);
+        titleEl.textContent = song.title;
+        subEl.innerHTML = '这张明信片背面的红框里，就是这一段声音<br>点一下圆钮，山歌就响起来了';
+    } else if (directU) {
+        srcEl.src = decodeURIComponent(directU);
+        srcEl.type = audioType(directU);
+    } else {
+        srcEl.src = './shange.wav';
+        srcEl.type = 'audio/wav';
     }
+    audio.load();
 
     function fmt(s) {
         if (!s || !isFinite(s)) return '--:--';
@@ -123,7 +158,7 @@
     audio.addEventListener('pause', function () { setBtn(false); });
     audio.addEventListener('ended', function () { setBtn(false); prog.style.width = '0%'; });
     audio.addEventListener('error', function () {
-        tip.innerHTML = '<b>音频没加载出来</b><br>需要歌手录音放在站点根目录（shange.wav）';
+        tip.innerHTML = '<b>音频没加载出来</b><br>需要曲目录音放在站点 songs 目录下';
     });
 
     /* 进来先尝试自动播放，被拦就给提示 */

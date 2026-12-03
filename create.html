@@ -37,6 +37,17 @@
     .field::placeholder { color: #666; }
     textarea.field { min-height: 92px; resize: none; line-height: 1.7; }
 
+    /* 选歌列表 */
+    .song-pick { margin-bottom: 12px; }
+    .song-pick-t { font-size: 13px; color: #ccc; font-weight: 600; margin-bottom: 10px; }
+    .song-opt { display: flex; align-items: center; gap: 10px; background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; cursor: pointer; }
+    .song-opt.active { border-color: #07c160; background: #16241c; }
+    .song-opt .dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #555; flex: none; position: relative; }
+    .song-opt.active .dot { border-color: #07c160; }
+    .song-opt.active .dot::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: #07c160; }
+    .song-opt .t { flex: 1; font-size: 14px; color: #eee; word-break: break-all; }
+    .song-opt.active .t { color: #9fe8bd; }
+
     .row { display: flex; gap: 10px; margin-top: 6px; }
     .btn { flex: 1; height: 50px; border: none; border-radius: 25px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; }
     .btn-main { background: #07c160; color: #fff; }
@@ -76,6 +87,11 @@
         ＋ 选一张照片
     </label>
 
+    <div class="song-pick">
+        <div class="song-pick-t">🎵 选一首山歌（背面红框里放它的码）</div>
+        <div id="songList"></div>
+    </div>
+
     <input class="field" id="to" type="text" placeholder="写给谁？（10 字以内）" maxlength="10">
     <textarea class="field" id="msg" placeholder="写一句寄语（30 字以内）" maxlength="30"></textarea>
 
@@ -94,8 +110,7 @@
 </div>
 
 <audio id="bgm" preload="auto" loop playsinline>
-    <source src="./shange.mp3" type="audio/mpeg">
-    <source src="./shange.wav" type="audio/wav">
+    <source id="bgmSrc" src="./shange.wav" type="audio/wav">
 </audio>
 
 <script src="./qrcode.min.js"></script>
@@ -104,24 +119,77 @@
     'use strict';
 
     var photo = null;
-    var frontUrl = null;   // 预览用的 blob 地址，必须保活，提前 revoke 会导致手机端不显示
+    var frontUrl = null;
     var lastBlob = null;
     var card = document.getElementById('card');
     var front = document.getElementById('front');
     var frontHint = document.getElementById('frontHint');
     var pvTo = document.getElementById('pvTo');
     var pvMsg = document.getElementById('pvMsg');
+    var bgm = document.getElementById('bgm');
+    var bgmSrc = document.getElementById('bgmSrc');
+
+    /* 曲目清单：与 data/songs.json 保持一致 */
+    var SONGS = [
+        { id: 'dh1', title: '对花调前半 ①', audio: 'songs/song1.m4a' },
+        { id: 'dh2', title: '对花调前半 ②', audio: 'songs/song2.m4a' },
+        { id: 'nan', title: '基本男调 · 山歌好唱口难开', audio: 'songs/song3.m4a' },
+        { id: 'yz',  title: '瀛洲非遗歌三', audio: 'songs/song4.m4a' },
+        { id: 'g5',  title: '海岛山歌 ⑤', audio: 'songs/song5.mp3' }
+    ];
+    function songById(id) {
+        for (var i = 0; i < SONGS.length; i++) if (SONGS[i].id === id) return SONGS[i];
+        return null;
+    }
+    function audioType(path) {
+        if (/\.mp3($|\?)/i.test(path)) return 'audio/mpeg';
+        if (/\.wav($|\?)/i.test(path)) return 'audio/wav';
+        return 'audio/mp4';
+    }
 
     /* 站点根地址：成品图里的二维码就指向这里 */
     var SITE = location.origin + location.pathname.replace(/[^\/]*$/, '');
 
-    /* 山歌播放链接：默认站点里的 song.html，可用 ?song=xxxx 换一个 */
-    var SONG = (function () {
-        var m = /(?:^|[?&])song=([^&]+)/.exec(location.search);
-        return m ? decodeURIComponent(m[1]) : (SITE + 'song.html');
-    })();
+    var curSongId = SONGS[0].id;
+    /* 进来若链接带 ?song= 直接指定曲目 */
+    var qs = new URLSearchParams(location.search);
+    var qSong = (qs.get('song') || '').trim();
+    if (qSong && songById(qSong)) curSongId = qSong;
+
+    function songPage(id) { return SITE + 'song.html?song=' + encodeURIComponent(id); }
+    function currentSongLink() { return songPage(curSongId); }
 
     var IS_WECHAT = /MicroMessenger/i.test(navigator.userAgent);
+
+    /* ---------- 渲染选歌列表 ---------- */
+    function applySongAudio() {
+        var s = songById(curSongId);
+        if (!s) return;
+        bgmSrc.src = './' + s.audio;
+        bgmSrc.type = audioType(s.audio);
+        bgm.load();
+    }
+
+    function renderSongList() {
+        var box = document.getElementById('songList');
+        box.innerHTML = '';
+        SONGS.forEach(function (s) {
+            var row = document.createElement('div');
+            row.className = 'song-opt' + (s.id === curSongId ? ' active' : '');
+            row.onclick = function () {
+                curSongId = s.id;
+                renderSongList();
+                applySongAudio();
+                paintSongQR();
+            };
+            var dot = document.createElement('div'); dot.className = 'dot';
+            var t = document.createElement('div'); t.className = 't'; t.textContent = '🎵 ' + s.title;
+            row.appendChild(dot); row.appendChild(t);
+            box.appendChild(row);
+        });
+    }
+    renderSongList();
+    applySongAudio();
 
     /* ---------- 选照片 ---------- */
     document.getElementById('file').addEventListener('change', function (e) {
@@ -133,14 +201,13 @@
         im.onload = function () {
             photo = im;
             if (frontUrl) { try { URL.revokeObjectURL(frontUrl); } catch (e) { } }
-            frontUrl = url;                       /* 保活：不立刻 revoke，否则手机端背景图加载不到 */
+            frontUrl = url;
             front.style.backgroundImage = 'url("' + url + '")';
             frontHint.style.display = 'none';
-            card.classList.remove('flipped');     /* 自动翻回正面，让人立刻看见照片 */
+            card.classList.remove('flipped');
             if (typeof lastBlob !== 'undefined') lastBlob = null;
         };
         im.onerror = function () {
-            /* 失败才需要回收 */
             URL.revokeObjectURL(url);
             alert('这张照片读不出来（常见于 iPhone 的 HEIC / 实况照片，或超大原图）。\n\n办法：在相册里打开这张，截个图再用截图；或者先导出成 JPG 再选。');
         };
@@ -152,7 +219,7 @@
         var cv = document.getElementById('songQRcv');
         if (!cv || typeof qrcode !== 'function') return;
         var q;
-        try { q = qrcode(0, 'M'); q.addData(SONG); q.make(); } catch (e) { return; }
+        try { q = qrcode(0, 'M'); q.addData(currentSongLink()); q.make(); } catch (e) { return; }
         var n = q.getModuleCount(), margin = 2;
         var m = Math.max(1, Math.floor(220 / (n + margin * 2)));
         var size = m * (n + margin * 2);
@@ -180,7 +247,6 @@
 
     /* ---------- 播放山歌 ---------- */
     document.getElementById('play').addEventListener('click', function () {
-        var bgm = document.getElementById('bgm');
         if (!bgm.paused) { bgm.pause(); this.textContent = '▶ 听山歌'; return; }
         var p = bgm.play();
         this.textContent = '❚❚ 暂停';
@@ -188,7 +254,7 @@
         if (p && p.then) {
             p.then(function () { }).catch(function () {
                 self.textContent = '▶ 听山歌';
-                alert('音频没加载出来，需要 shange.wav 在站点根目录');
+                alert('音频没加载出来，需要曲目录音放在站点 songs 目录');
             });
         }
     });
@@ -258,7 +324,7 @@
         ctx.textAlign = 'center';
         ctx.shadowColor = 'rgba(0,0,0,.65)';
         ctx.shadowBlur = 18;
-        ctx.fillText('云 游 山 歌', W / 2, FH / 2 + 16);
+        ctx.fillText('听见海岛之声', W / 2, FH / 2 + 16);
         ctx.shadowBlur = 0;
 
         /* 背面白卡 */
@@ -283,9 +349,9 @@
         var msg = document.getElementById('msg').value.trim() || '愿你听到这首山歌。';
         wrapText(ctx, msg, W - pad * 2 - 210, 58, pad, y);
 
-        /* 背面右上角：山歌二维码（红框位置，和电脑端一致） */
+        /* 背面右上角：所选山歌二维码（红框位置，和电脑端一致） */
         var sqx = W - pad - 164, sqy = by + 34, sqs = 164;
-        var songDrawn = drawQR(ctx, SONG, sqx + 8, sqy + 8, sqs - 16);
+        var songDrawn = drawQR(ctx, currentSongLink(), sqx + 8, sqy + 8, sqs - 16);
         if (songDrawn > 0) {
             ctx.strokeStyle = '#ff3b30';
             ctx.lineWidth = 4;
@@ -332,7 +398,7 @@
             cv.toBlob(function (blob) {
                 lastBlob = blob;
                 try {
-                    var f = new File([blob], 'yunyou-postcard.jpg', { type: 'image/jpeg' });
+                    var f = new File([blob], 'haidao-postcard.jpg', { type: 'image/jpeg' });
                     if (navigator.canShare && navigator.canShare({ files: [f] })) {
                         shareBtn.style.display = 'block';
                     }
@@ -345,7 +411,7 @@
             try {
                 var a = document.createElement('a');
                 a.href = dataUrl;
-                a.download = 'yunyou-postcard.jpg';
+                a.download = 'haidao-postcard.jpg';
                 a.click();
             } catch (e) { }
         }
@@ -364,7 +430,7 @@
             alert('先点一下「保存成图片」');
             return;
         }
-        var f = new File([lastBlob], 'yunyou-postcard.jpg', { type: 'image/jpeg' });
+        var f = new File([lastBlob], 'haidao-postcard.jpg', { type: 'image/jpeg' });
         navigator.share({ files: [f], title: '听见海岛之声', text: '我做了一张海岛之声明信片' })
             .catch(function () { });
     });

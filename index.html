@@ -59,7 +59,7 @@
                 <div class="face back">
                     <div class="to" id="to"></div>
                     <div class="msg" id="msg"></div>
-                    <div class="badge">扫码听山歌</div>
+                    <div class="badge" id="songBadge">扫码听山歌</div>
                 </div>
             </div>
         </div>
@@ -78,8 +78,7 @@
     </div>
 
     <audio id="bgm" preload="auto" loop playsinline>
-        <source src="./shange.mp3" type="audio/mpeg">
-        <source src="./shange.wav" type="audio/wav">
+        <source id="bgmSrc" src="./shange.wav" type="audio/wav">
     </audio>
 
 <script>
@@ -87,6 +86,34 @@
     'use strict';
 
     var bgm = document.getElementById('bgm');
+    var bgmSrc = document.getElementById('bgmSrc');
+
+    /* 曲目清单：与 data/songs.json 保持一致 */
+    var SONGS = [
+        { id: 'dh1', title: '对花调前半 ①', audio: 'songs/song1.m4a' },
+        { id: 'dh2', title: '对花调前半 ②', audio: 'songs/song2.m4a' },
+        { id: 'nan', title: '基本男调 · 山歌好唱口难开', audio: 'songs/song3.m4a' },
+        { id: 'yz',  title: '瀛洲非遗歌三', audio: 'songs/song4.m4a' },
+        { id: 'g5',  title: '海岛山歌 ⑤', audio: 'songs/song5.mp3' }
+    ];
+    function songById(id) {
+        for (var i = 0; i < SONGS.length; i++) if (SONGS[i].id === id) return SONGS[i];
+        return null;
+    }
+    function audioType(path) {
+        if (/\.mp3($|\?)/i.test(path)) return 'audio/mpeg';
+        if (/\.wav($|\?)/i.test(path)) return 'audio/wav';
+        return 'audio/mp4';
+    }
+    function applySong(id) {
+        var s = songById(id);
+        if (!s) return;
+        bgmSrc.src = './' + s.audio;
+        bgmSrc.type = audioType(s.audio);
+        bgm.load();
+        var badge = document.getElementById('songBadge');
+        if (badge) badge.textContent = '🎵 ' + s.title;
+    }
 
     function setFront(src) {
         document.getElementById('front').style.backgroundImage = 'url("' + src + '")';
@@ -158,6 +185,7 @@
     function renderCard(d) {
         document.getElementById('to').textContent = 'To: ' + (d.to || '远方的人');
         document.getElementById('msg').textContent = d.msg || '愿你听到这首山歌。';
+        if (d.song) applySong(d.song);
         var img = d.img || '';
         if (img) {
             /* img 可能是 "xxx.jpg"（相对 data 目录），也可能是完整 http 地址 */
@@ -239,7 +267,7 @@
         var p = bgm.play();
         if (p && p.catch) {
             p.catch(function () {
-                document.getElementById('hint').textContent = '音频没加载出来，把 shange.mp3 或 shange.wav 放到本站根目录即可';
+                document.getElementById('hint').textContent = '音频没加载出来，曲目录音需要放在站点 songs 目录';
             });
         }
     });
