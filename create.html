@@ -27,8 +27,8 @@
     .bc-postcode i { width: 15px; height: 18px; border: 1px solid #333; border-radius: 2px; display: block; }
     .bc-stamp { width: 44px; height: 54px; border: 1px dashed #555; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #888; }
     .bc-mid { position: relative; display: flex; margin-top: 16px; height: 64%; }
-    .bc-msg { width: 55%; padding-right: 12px; font-size: 13px; line-height: 1.9; color: #444; white-space: pre-wrap; word-break: break-word; align-self: flex-start; }
-    .bc-addr { width: 45%; border-left: 1px solid #ddd; padding-left: 12px; display: flex; flex-direction: column; }
+    .bc-addr { width: 45%; border-right: 1px solid #ddd; padding-right: 12px; display: flex; flex-direction: column; }
+    .bc-msg { width: 55%; padding-left: 12px; font-size: 13px; line-height: 1.9; color: #444; white-space: pre-wrap; word-break: break-word; align-self: flex-start; }
     .bc-line { border-bottom: 1px solid #333; height: 22px; margin-bottom: 12px; font-size: 13px; color: #222; }
     .bc-zip { font-size: 10px; color: #777; text-align: right; margin-top: auto; }
     .bc-qr { position: absolute; left: 18px; bottom: 14px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
@@ -87,7 +87,6 @@
                     <div class="bc-stamp">邮票</div>
                 </div>
                 <div class="bc-mid">
-                    <div class="bc-msg" id="pvMsg">在这里写下你的寄语…</div>
                     <div class="bc-addr">
                         <div class="bc-line" id="pvTo">To: </div>
                         <div class="bc-line"></div>
@@ -95,6 +94,7 @@
                         <div class="bc-line"></div>
                         <div class="bc-zip">邮政编码</div>
                     </div>
+                    <div class="bc-msg" id="pvMsg">在这里写下你的寄语…</div>
                 </div>
                 <div class="bc-qr">
                     <div class="qr-box"><canvas id="songQRcv"></canvas></div>
@@ -407,16 +407,11 @@
         ctx.textAlign = 'center';
         ctx.fillText('邮票', stX + stW / 2, stY + stH / 2 + 8);
 
-        /* 中间分栏 */
+        /* 中间分栏：左地址，右寄语 */
         var midY = by + 160;
-        ctx.textAlign = 'left';
-        ctx.fillStyle = '#444';
-        ctx.font = '30px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
-        var msg = document.getElementById('msg').value.trim() || '愿你听到这首山歌。';
-        wrapText(ctx, msg, W * 0.55 - pad - 24, 46, pad + 8, midY + 30);
+        var addrX = pad + 8, addrW = W * 0.45 - pad - 12;
+        var msgX = W * 0.55 + 12, msgW = W - pad - msgX;
 
-        /* 右：地址横线 */
-        var addrX = W * 0.55 + 24, addrW = W - pad - addrX;
         ctx.strokeStyle = '#333'; ctx.lineWidth = 2;
         ctx.fillStyle = '#222';
         ctx.font = '30px -apple-system, "PingFang SC", sans-serif';
@@ -429,6 +424,12 @@
         ctx.font = '22px -apple-system, "PingFang SC", sans-serif';
         ctx.textAlign = 'right';
         ctx.fillText('邮政编码', addrX + addrW, midY + 50 + 3 * 56 + 28);
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#444';
+        ctx.font = '30px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+        var msg = document.getElementById('msg').value.trim() || '愿你听到这首山歌。';
+        wrapText(ctx, msg, msgW, 46, msgX, midY + 30);
 
         /* 左下山歌二维码（红框） */
         var sqx = pad, sqy = by + BH - 210, sqs = 166;

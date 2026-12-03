@@ -24,8 +24,8 @@
     .bc-postcode i { width: 15px; height: 18px; border: 1px solid #333; border-radius: 2px; display: block; }
     .bc-stamp { width: 44px; height: 54px; border: 1px dashed #555; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #888; }
     .bc-mid { position: relative; display: flex; margin-top: 16px; height: 64%; }
-    .bc-msg { width: 55%; padding-right: 12px; font-size: 13px; line-height: 1.9; color: #444; white-space: pre-wrap; word-break: break-word; align-self: flex-start; }
-    .bc-addr { width: 45%; border-left: 1px solid #ddd; padding-left: 12px; display: flex; flex-direction: column; }
+    .bc-addr { width: 45%; border-right: 1px solid #ddd; padding-right: 12px; display: flex; flex-direction: column; }
+    .bc-msg { width: 55%; padding-left: 12px; font-size: 13px; line-height: 1.9; color: #444; white-space: pre-wrap; word-break: break-word; align-self: flex-start; }
     .bc-line { border-bottom: 1px solid #333; height: 22px; margin-bottom: 12px; font-size: 13px; color: #222; }
     .bc-zip { font-size: 10px; color: #777; text-align: right; margin-top: auto; }
     .bc-qr { position: absolute; left: 18px; bottom: 14px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
@@ -77,7 +77,6 @@
                         <div class="bc-stamp">邮票</div>
                     </div>
                     <div class="bc-mid">
-                        <div class="bc-msg" id="msg"></div>
                         <div class="bc-addr">
                             <div class="bc-line" id="to"></div>
                             <div class="bc-line"></div>
@@ -85,6 +84,7 @@
                             <div class="bc-line"></div>
                             <div class="bc-zip">邮政编码</div>
                         </div>
+                        <div class="bc-msg" id="msg"></div>
                     </div>
                     <div class="bc-qr">
                         <div class="qr-box"><canvas id="songQRcv"></canvas></div>
