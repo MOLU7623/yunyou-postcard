@@ -17,10 +17,23 @@
     .face { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; transition: opacity .3s ease; box-shadow: 0 12px 36px rgba(0,0,0,.55); }
     .front { opacity: 1; background: #2a2a2a center/cover no-repeat; display: flex; align-items: center; justify-content: center; }
     .front b { font-size: 26px; letter-spacing: 6px; color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,.7); }
-    .back { opacity: 0; pointer-events: none; background: #fff; color: #222; padding: 20px; display: flex; flex-direction: column; }
-    .to { font-size: 16px; font-weight: 700; margin-bottom: 12px; }
-    .msg { font-size: 14px; line-height: 1.95; color: #555; white-space: pre-wrap; flex: 1; overflow: auto; word-break: break-word; }
-    .badge { position: absolute; right: 16px; bottom: 16px; font-size: 11px; color: #ff3b30; border: 1px solid #ff3b30; border-radius: 4px; padding: 2px 6px; }
+    .back { opacity: 0; pointer-events: none; background: #fff; color: #222; padding: 12px; display: block; }
+    .bc-frame { position: absolute; inset: 8px; border: 1.5px solid #222; border-radius: 6px; pointer-events: none; }
+    .bc-top { position: relative; display: flex; justify-content: space-between; align-items: flex-start; }
+    .bc-postcode { display: flex; gap: 4px; }
+    .bc-postcode i { width: 15px; height: 18px; border: 1px solid #333; border-radius: 2px; display: block; }
+    .bc-stamp { width: 44px; height: 54px; border: 1px dashed #555; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #888; }
+    .bc-mid { position: relative; display: flex; margin-top: 14px; }
+    .bc-msg { width: 55%; padding-right: 12px; font-size: 13px; line-height: 1.9; color: #444; white-space: pre-wrap; word-break: break-word; }
+    .bc-addr { width: 45%; border-left: 1px solid #ddd; padding-left: 12px; }
+    .bc-line { border-bottom: 1px solid #333; height: 20px; margin-bottom: 10px; font-size: 13px; color: #222; }
+    .bc-zip { font-size: 10px; color: #777; text-align: right; }
+    .bc-qr { position: absolute; left: 18px; bottom: 14px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .bc-qr .qr-box { width: 54px; height: 54px; border: 2px solid #ff3b30; border-radius: 4px; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .bc-qr canvas { width: 46px; height: 46px; }
+    .bc-qr i { font-style: normal; font-size: 9px; color: #ff3b30; }
+    .bc-title { position: absolute; right: 16px; bottom: 16px; font-size: 11px; color: #ff3b30; border: 1px solid #ff3b30; border-radius: 4px; padding: 2px 6px; }
+    .bc-title:empty { display: none; }
 
     .hint { margin-top: 26px; font-size: 13px; color: rgba(255,255,255,.55); text-align: center; line-height: 1.7; }
     .foot { margin-top: 10px; font-size: 11px; color: rgba(255,255,255,.28); text-align: center; }
@@ -58,9 +71,25 @@
             <div class="card" id="card">
                 <div class="face front" id="front"><b>听见海岛之声</b></div>
                 <div class="face back">
-                    <div class="to" id="to"></div>
-                    <div class="msg" id="msg"></div>
-                    <div class="badge" id="songBadge">扫码听山歌</div>
+                    <div class="bc-frame"></div>
+                    <div class="bc-top">
+                        <div class="bc-postcode"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                        <div class="bc-stamp">邮票</div>
+                    </div>
+                    <div class="bc-mid">
+                        <div class="bc-msg" id="msg"></div>
+                        <div class="bc-addr">
+                            <div class="bc-line" id="to"></div>
+                            <div class="bc-line"></div>
+                            <div class="bc-line"></div>
+                            <div class="bc-zip">邮政编码</div>
+                        </div>
+                    </div>
+                    <div class="bc-qr">
+                        <div class="qr-box"><canvas id="songQRcv"></canvas></div>
+                        <i>扫码听山歌</i>
+                    </div>
+                    <div class="bc-title" id="songBadge"></div>
                 </div>
             </div>
         </div>
@@ -78,6 +107,7 @@
         <a class="mk" href="./create.html">✍️ 我也做一张明信片</a>
     </div>
 
+    <script src="./qrcode.min.js"></script>
     <audio id="bgm" preload="auto" loop playsinline>
         <source id="bgmSrc" src="./shange.wav" type="audio/wav">
     </audio>
@@ -106,6 +136,26 @@
         if (/\.wav($|\?)/i.test(path)) return 'audio/wav';
         return 'audio/mp4';
     }
+    var SITE = location.origin + location.pathname.replace(/[^\/]*$/, '');
+    function songPage(id) { return SITE + 'song.html?song=' + encodeURIComponent(id); }
+    function paintSongQR(id) {
+        var cv = document.getElementById('songQRcv');
+        if (!cv || typeof qrcode !== 'function') return;
+        var q;
+        try { q = qrcode(0, 'M'); q.addData(songPage(id)); q.make(); } catch (e) { return; }
+        var n = q.getModuleCount(), margin = 2;
+        var m = Math.max(1, Math.floor(180 / (n + margin * 2)));
+        var size = m * (n + margin * 2);
+        cv.width = cv.height = size;
+        var ctx = cv.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, size, size);
+        ctx.fillStyle = '#111';
+        for (var r = 0; r < n; r++) {
+            for (var c = 0; c < n; c++) {
+                if (q.isDark(r, c)) ctx.fillRect((c + margin) * m, (r + margin) * m, m, m);
+            }
+        }
+    }
     function applySong(id) {
         var s = songById(id);
         if (!s) return;
@@ -114,6 +164,7 @@
         bgm.load();
         var badge = document.getElementById('songBadge');
         if (badge) badge.textContent = '🎵 ' + s.title;
+        paintSongQR(id);
     }
 
     function setFront(src) {
