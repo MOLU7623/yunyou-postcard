@@ -13,7 +13,8 @@
     .sub { font-size: 12px; color: #888; text-align: center; margin: 8px 0 22px; line-height: 1.7; }
 
     .cardbox { width: 100%; }
-    .card { position: relative; width: 100%; aspect-ratio: 100 / 64; cursor: pointer; }
+    .card { position: relative; width: 100%; height: 0; padding-bottom: 64%; cursor: pointer; }
+    @supports (aspect-ratio: 1) { .card { aspect-ratio: 100 / 64; height: auto; padding-bottom: 0; } }
     .card.flipped .front { opacity: 0; pointer-events: none; }
     .card.flipped .back { opacity: 1; pointer-events: auto; }
     .face { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; transition: opacity .3s ease; box-shadow: 0 12px 34px rgba(0,0,0,.5); }
@@ -117,7 +118,6 @@
     'use strict';
 
     var photo = null;
-    var frontUrl = null;
     var lastBlob = null;
     var card = document.getElementById('card');
     var front = document.getElementById('front');
@@ -189,27 +189,57 @@
     renderSongList();
     applySongAudio();
 
+    /* ---------- 图片解码：canvas 压成 JPEG dataURL（兼容旧 WebView、修正 EXIF 方向） ---------- */
+    function compressImage(file, maxEdge, quality) {
+        return new Promise(function (resolve, reject) {
+            function finish(bitmap, w, h) {
+                var scale = Math.min(1, maxEdge / Math.max(w, h));
+                var cw = Math.max(1, Math.round(w * scale));
+                var ch = Math.max(1, Math.round(h * scale));
+                var cv = document.createElement('canvas');
+                cv.width = cw; cv.height = ch;
+                var ctx = cv.getContext('2d');
+                ctx.drawImage(bitmap, 0, 0, cw, ch);
+                if (bitmap.close && typeof bitmap.close === 'function') { try { bitmap.close(); } catch (e) { } }
+                resolve(cv.toDataURL('image/jpeg', quality));
+            }
+            function byImage() {
+                var url = URL.createObjectURL(file);
+                var im = new Image();
+                im.onload = function () {
+                    finish(im, im.naturalWidth || im.width, im.naturalHeight || im.height);
+                    URL.revokeObjectURL(url);
+                };
+                im.onerror = function () { URL.revokeObjectURL(url); reject(new Error('图片读取失败')); };
+                im.src = url;
+            }
+            if (window.createImageBitmap) {
+                createImageBitmap(file, { imageOrientation: 'from-image' })
+                    .then(function (bmp) { finish(bmp, bmp.width, bmp.height); })
+                    .catch(byImage);
+            } else { byImage(); }
+        });
+    }
+
     /* ---------- 选照片 ---------- */
     document.getElementById('file').addEventListener('change', function (e) {
         var f = e.target.files && e.target.files[0];
         e.target.value = '';
         if (!f) return;
-        var url = URL.createObjectURL(f);
-        var im = new Image();
-        im.onload = function () {
-            photo = im;
-            if (frontUrl) { try { URL.revokeObjectURL(frontUrl); } catch (e) { } }
-            frontUrl = url;
-            front.style.backgroundImage = 'url("' + url + '")';
-            frontHint.style.display = 'none';
-            card.classList.remove('flipped');
-            if (typeof lastBlob !== 'undefined') lastBlob = null;
-        };
-        im.onerror = function () {
-            URL.revokeObjectURL(url);
+        compressImage(f, 1280, 0.86).then(function (dataUrl) {
+            var im = new Image();
+            im.onload = function () {
+                photo = im;
+                front.style.backgroundImage = 'url("' + dataUrl + '")';
+                frontHint.style.display = 'none';
+                card.classList.remove('flipped');
+                lastBlob = null;
+            };
+            im.onerror = function () { alert('这张照片读不出来，请换一张试试。'); };
+            im.src = dataUrl;
+        }).catch(function () {
             alert('这张照片读不出来（常见于 iPhone 的 HEIC / 实况照片，或超大原图）。\n\n办法：在相册里打开这张，截个图再用截图；或者先导出成 JPG 再选。');
-        };
-        im.src = url;
+        });
     });
 
     /* ---------- 背面红框里画山歌码 ---------- */

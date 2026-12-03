@@ -10,7 +10,8 @@
 
     .stage { max-width: 430px; margin: 0 auto; min-height: calc(100dvh - 40px); display: flex; flex-direction: column; align-items: center; justify-content: center; }
     .cardbox { width: 100%; perspective: 1200px; }
-    .card { position: relative; width: 100%; aspect-ratio: 100 / 64; cursor: pointer; }
+    .card { position: relative; width: 100%; height: 0; padding-bottom: 64%; cursor: pointer; }
+    @supports (aspect-ratio: 1) { .card { aspect-ratio: 100 / 64; height: auto; padding-bottom: 0; } }
     .card.flipped .front { opacity: 0; pointer-events: none; }
     .card.flipped .back { opacity: 1; pointer-events: auto; }
     .face { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; transition: opacity .3s ease; box-shadow: 0 12px 36px rgba(0,0,0,.55); }
