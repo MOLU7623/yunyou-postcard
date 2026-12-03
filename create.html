@@ -114,7 +114,6 @@
 
     <div class="pick-group">
         <button type="button" class="pick" id="pickMat">🎨 素材库照片</button>
-        <button type="button" class="pick" id="pickLib">🖼️ 选用已上传图片</button>
         <label class="pick">📷 拍摄<input type="file" id="fileCamera" accept="image/*" capture="environment"></label>
         <label class="pick">🖼️ 从相册选取<input type="file" id="fileAlbum" accept="image/*"></label>
     </div>
@@ -122,11 +121,6 @@
     <div class="lib-pick" id="matPick" style="display:none;">
         <div class="lib-t">海岛素材库，点一张选用</div>
         <div class="lib-grid" id="matGrid"></div>
-    </div>
-
-    <div class="lib-pick" id="libPick" style="display:none;">
-        <div class="lib-t">已上传的作品照片，点一张选用</div>
-        <div class="lib-grid" id="libGrid"></div>
     </div>
 
     <div class="song-pick">
@@ -257,7 +251,6 @@
     renderSongList();
     applySongAudio();
     loadMaterials();
-    loadExistingPhotos();
 
     /* ---------- 图片解码：canvas 压成 JPEG dataURL（兼容旧 WebView、修正 EXIF 方向） ---------- */
     function compressImage(file, maxEdge, quality) {
@@ -344,45 +337,6 @@
             });
     }
 
-    function loadExistingPhotos() {
-        var wrap = document.getElementById('libPick');
-        var box = document.getElementById('libGrid');
-        if (!wrap || !box) return;
-        function fetchList() {
-            return fetch('./data/index.json', { cache: 'no-store' })
-                .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-                .catch(function () { return ghReadJSON('data/index.json'); });
-        }
-        fetchList().then(function (raw) {
-            var list = Array.isArray(raw) ? raw : (raw ? [raw] : []);
-            list = list.filter(function (w) { return w && w.img; });
-            var libBtn2 = document.getElementById('pickLib');
-            if (!list.length) { wrap.style.display = 'none'; if (libBtn2) libBtn2.style.display = 'none'; return; }
-            wrap.style.display = 'block';
-            if (libBtn2) libBtn2.style.display = 'flex';
-            list.forEach(function (w) {
-                var thumb = w.thumb || w.img;
-                var src = /^https?:\/\//i.test(thumb) ? thumb : './data/' + thumb;
-                var item = document.createElement('div');
-                item.className = 'lib-item';
-                var im = document.createElement('img');
-                im.alt = w.to || '作品照片';
-                var tried = false;
-                im.onerror = function () {
-                    if (tried) { item.style.display = 'none'; return; }
-                    tried = true;
-                    ghRead('data/' + thumb).then(function (b64) {
-                        im.src = 'data:image/jpeg;base64,' + b64.replace(/\s+/g, '');
-                    }).catch(function () { item.style.display = 'none'; });
-                };
-                im.src = src;
-                item.appendChild(im);
-                item.onclick = function () { useExistingPhoto(im.src); };
-                box.appendChild(item);
-            });
-        }).catch(function () { wrap.style.display = 'none'; });
-    }
-
     /* ---------- 选照片 ---------- */
     function handlePickedFile(file) {
         if (!file) return;
@@ -417,18 +371,6 @@
     var matBtn = document.getElementById('pickMat');
     if (matBtn) matBtn.addEventListener('click', function () {
         var wrap = document.getElementById('matPick');
-        if (!wrap) return;
-        if (wrap.style.display === 'none') {
-            wrap.style.display = 'block';
-            wrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        } else {
-            wrap.style.display = 'none';
-        }
-    });
-
-    var libBtn = document.getElementById('pickLib');
-    if (libBtn) libBtn.addEventListener('click', function () {
-        var wrap = document.getElementById('libPick');
         if (!wrap) return;
         if (wrap.style.display === 'none') {
             wrap.style.display = 'block';
