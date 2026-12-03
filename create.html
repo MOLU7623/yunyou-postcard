@@ -28,8 +28,8 @@
     .bc-stamp { width: 44px; height: 54px; border: 1px dashed #555; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #888; }
     .bc-mid { position: relative; display: flex; margin-top: 16px; height: 64%; padding-bottom: 78px; }
     .bc-addr { width: 45%; border-right: 1px solid #ddd; padding-right: 12px; display: flex; flex-direction: column; }
-    .bc-msg { width: 55%; padding-left: 12px; font-size: 13px; line-height: 1.9; color: #444; white-space: pre-wrap; word-break: break-word; align-self: flex-start; }
-    .bc-line { border-bottom: 1px solid #333; height: 16px; margin-bottom: 8px; font-size: 13px; color: #222; }
+    .bc-to { font-size: 13px; color: #222; padding: 4px 0; }
+    .bc-msg { width: 55%; padding-left: 12px; font-size: 13px; line-height: 28px; color: #444; white-space: pre-wrap; word-break: break-word; align-self: stretch; text-indent: 2em; background-image: repeating-linear-gradient(transparent 0, transparent 27px, #e4e4e4 27px, #e4e4e4 28px); }
     .bc-zip { font-size: 10px; color: #777; text-align: right; margin-top: auto; }
     .bc-qr { position: absolute; left: 16px; bottom: 12px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
     .bc-qr .qr-box { width: 50px; height: 50px; border: 2px solid #ff3b30; border-radius: 4px; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
@@ -88,10 +88,7 @@
                 </div>
                 <div class="bc-mid">
                     <div class="bc-addr">
-                        <div class="bc-line" id="pvTo">To: </div>
-                        <div class="bc-line"></div>
-                        <div class="bc-line"></div>
-                        <div class="bc-line"></div>
+                        <div class="bc-to" id="pvTo">To: </div>
                         <div class="bc-zip">邮政编码</div>
                     </div>
                     <div class="bc-msg" id="pvMsg">在这里写下你的寄语…</div>
@@ -412,24 +409,28 @@
         var addrX = pad + 8, addrW = W * 0.45 - pad - 12;
         var msgX = W * 0.55 + 12, msgW = W - pad - msgX;
 
-        ctx.strokeStyle = '#333'; ctx.lineWidth = 2;
+        /* 左：仅收件人 To + 邮编，不划横线 */
         ctx.fillStyle = '#222';
         ctx.font = '30px -apple-system, "PingFang SC", sans-serif';
+        ctx.textAlign = 'left';
         ctx.fillText('To: ' + (document.getElementById('to').value.trim() || '远方的人'), addrX, midY + 24);
-        for (var li = 0; li < 4; li++) {
-            var ly = midY + 50 + li * 52;
-            ctx.beginPath(); ctx.moveTo(addrX, ly); ctx.lineTo(addrX + addrW, ly); ctx.stroke();
-        }
         ctx.fillStyle = '#777';
         ctx.font = '22px -apple-system, "PingFang SC", sans-serif';
         ctx.textAlign = 'right';
-        ctx.fillText('邮政编码', addrX + addrW, midY + 50 + 3 * 56 + 28);
+        ctx.fillText('邮政编码', addrX + addrW, by + BH - 96);
 
-        ctx.textAlign = 'left';
+        /* 右：寄语横线格，首行空两格 */
+        ctx.strokeStyle = '#ddd'; ctx.lineWidth = 1;
+        var lineGap = 46, lineBottom = by + BH - 90;
+        for (var ly = midY + 10 + lineGap; ly <= lineBottom; ly += lineGap) {
+            ctx.beginPath(); ctx.moveTo(msgX, ly); ctx.lineTo(msgX + msgW, ly); ctx.stroke();
+        }
         ctx.fillStyle = '#444';
         ctx.font = '30px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'left';
         var msg = document.getElementById('msg').value.trim() || '愿你听到这首山歌。';
-        wrapText(ctx, msg, msgW, 46, msgX, midY + 30);
+        var indent = 60;
+        wrapText(ctx, msg, msgW - indent, 46, msgX + indent, midY + 30);
 
         /* 左下山歌二维码（红框） */
         var sqx = pad, sqy = by + BH - 210, sqs = 166;
