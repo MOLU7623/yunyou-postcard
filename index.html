@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -15,7 +15,7 @@
     .card.flipped .front { opacity: 0; pointer-events: none; }
     .card.flipped .back { opacity: 1; pointer-events: auto; }
     .face { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; transition: opacity .3s ease; box-shadow: 0 12px 36px rgba(0,0,0,.55); }
-    .front { opacity: 1; background: #2a2a2a center/cover no-repeat; display: flex; align-items: center; justify-content: center; }
+    .front { opacity: 1; background-color: #2a2a2a; background-position: center; background-size: cover; background-repeat: no-repeat; display: flex; align-items: center; justify-content: center; }
     .front b { font-size: 26px; letter-spacing: 6px; color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,.7); }
     .back { opacity: 0; pointer-events: none; background: #fff; color: #222; padding: 12px; display: block; }
     .bc-frame { position: absolute; inset: 8px; border: 1.5px solid #222; border-radius: 6px; pointer-events: none; }
@@ -23,14 +23,14 @@
     .bc-postcode { display: flex; gap: 4px; }
     .bc-postcode i { width: 15px; height: 18px; border: 1px solid #333; border-radius: 2px; display: block; }
     .bc-stamp { width: 44px; height: 54px; border: 1px dashed #555; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #888; }
-    .bc-mid { position: relative; display: flex; margin-top: 16px; height: 64%; }
+    .bc-mid { position: relative; display: flex; margin-top: 16px; height: 64%; padding-bottom: 78px; }
     .bc-addr { width: 45%; border-right: 1px solid #ddd; padding-right: 12px; display: flex; flex-direction: column; }
     .bc-msg { width: 55%; padding-left: 12px; font-size: 13px; line-height: 1.9; color: #444; white-space: pre-wrap; word-break: break-word; align-self: flex-start; }
-    .bc-line { border-bottom: 1px solid #333; height: 22px; margin-bottom: 12px; font-size: 13px; color: #222; }
+    .bc-line { border-bottom: 1px solid #333; height: 16px; margin-bottom: 8px; font-size: 13px; color: #222; }
     .bc-zip { font-size: 10px; color: #777; text-align: right; margin-top: auto; }
-    .bc-qr { position: absolute; left: 18px; bottom: 14px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-    .bc-qr .qr-box { width: 54px; height: 54px; border: 2px solid #ff3b30; border-radius: 4px; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-    .bc-qr canvas { width: 46px; height: 46px; }
+    .bc-qr { position: absolute; left: 16px; bottom: 12px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .bc-qr .qr-box { width: 50px; height: 50px; border: 2px solid #ff3b30; border-radius: 4px; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .bc-qr canvas { width: 42px; height: 42px; }
     .bc-qr i { font-style: normal; font-size: 9px; color: #ff3b30; }
     .bc-title { position: absolute; right: 16px; bottom: 16px; font-size: 11px; color: #ff3b30; border: 1px solid #ff3b30; border-radius: 4px; padding: 2px 6px; }
     .bc-title:empty { display: none; }
