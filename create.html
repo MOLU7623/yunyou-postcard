@@ -42,6 +42,11 @@
 
     .pick { display: flex; align-items: center; justify-content: center; height: 54px; border: 1px dashed #3a3a3a; border-radius: 14px; background: #1a1a1a; color: #07c160; font-size: 15px; font-weight: 600; cursor: pointer; margin-bottom: 14px; }
     .pick input { display: none; }
+    .lib-pick { margin: -2px 0 14px; }
+    .lib-t { font-size: 12px; color: #888; margin-bottom: 10px; }
+    .lib-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .lib-item { aspect-ratio: 100 / 64; border-radius: 10px; overflow: hidden; background: #1a1a1a; border: 1px solid #2a2a2a; cursor: pointer; }
+    .lib-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
     .field { width: 100%; background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 12px; color: #eee; font-size: 14px; padding: 13px 14px; margin-bottom: 12px; font-family: inherit; }
     .field::placeholder { color: #666; }
@@ -107,6 +112,11 @@
         <input type="file" id="file" accept="image/*">
         ＋ 选一张照片
     </label>
+
+    <div class="lib-pick" id="libPick" style="display:none;">
+        <div class="lib-t">📷 也可以从已有作品里选一张照片</div>
+        <div class="lib-grid" id="libGrid"></div>
+    </div>
 
     <div class="song-pick">
         <div class="song-pick-t">🎵 选一首山歌</div>
@@ -181,6 +191,31 @@
 
     var IS_WECHAT = /MicroMessenger/i.test(navigator.userAgent);
 
+    var GH = (function () {
+        if (!/\.github\.io$/i.test(location.hostname)) return null;
+        var owner = location.hostname.replace(/\.github\.io$/i, '');
+        var repo = (location.pathname.split('/')[1] || '');
+        if (!owner || !repo) return null;
+        return { owner: owner, repo: repo, branch: 'main' };
+    })();
+    function ghRead(path) {
+        if (!GH) return Promise.reject(new Error('not-github-pages'));
+        var url = 'https://api.github.com/repos/' + GH.owner + '/' + GH.repo +
+            '/contents/' + path + '?ref=' + GH.branch + '&t=' + Date.now();
+        return fetch(url, { cache: 'no-store', headers: { 'Accept': 'application/vnd.github+json' } })
+            .then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+            .then(function (j) { if (!j || !j.content) throw new Error('empty'); return String(j.content).replace(/\s+/g, ''); });
+    }
+    function b64ToUtf8(b64) {
+        var raw = atob(b64);
+        try {
+            var bytes = new Uint8Array(raw.length);
+            for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+            return new TextDecoder('utf-8').decode(bytes);
+        } catch (e) { return decodeURIComponent(escape(raw)); }
+    }
+    function ghReadJSON(path) { return ghRead(path).then(function (b64) { return JSON.parse(b64ToUtf8(b64)); }); }
+
     /* ---------- 渲染选歌列表 ---------- */
     function applySongAudio() {
         var s = songById(curSongId);
@@ -210,6 +245,7 @@
     }
     renderSongList();
     applySongAudio();
+    loadExistingPhotos();
 
     /* ---------- 图片解码：canvas 压成 JPEG dataURL（兼容旧 WebView、修正 EXIF 方向） ---------- */
     function compressImage(file, maxEdge, quality) {
@@ -241,6 +277,58 @@
                     .catch(byImage);
             } else { byImage(); }
         });
+    }
+
+    /* 复用一张云端已有作品照片 */
+    function useExistingPhoto(src) {
+        var im = new Image();
+        im.onload = function () {
+            photo = im;
+            var fim = document.getElementById('frontImg');
+            if (fim) { fim.src = src; fim.style.display = 'block'; }
+            frontHint.style.display = 'none';
+            card.classList.remove('flipped');
+            lastBlob = null;
+        };
+        im.onerror = function () { alert('这张照片暂时读不出来，换一张试试。'); };
+        im.src = src;
+    }
+
+    function loadExistingPhotos() {
+        var wrap = document.getElementById('libPick');
+        var box = document.getElementById('libGrid');
+        if (!wrap || !box) return;
+        function fetchList() {
+            return fetch('./data/index.json', { cache: 'no-store' })
+                .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+                .catch(function () { return ghReadJSON('data/index.json'); });
+        }
+        fetchList().then(function (raw) {
+            var list = Array.isArray(raw) ? raw : (raw ? [raw] : []);
+            list = list.filter(function (w) { return w && w.img; });
+            if (!list.length) { wrap.style.display = 'none'; return; }
+            wrap.style.display = 'block';
+            list.forEach(function (w) {
+                var thumb = w.thumb || w.img;
+                var src = /^https?:\/\//i.test(thumb) ? thumb : './data/' + thumb;
+                var item = document.createElement('div');
+                item.className = 'lib-item';
+                var im = document.createElement('img');
+                im.alt = w.to || '作品照片';
+                var tried = false;
+                im.onerror = function () {
+                    if (tried) { item.style.display = 'none'; return; }
+                    tried = true;
+                    ghRead('data/' + thumb).then(function (b64) {
+                        im.src = 'data:image/jpeg;base64,' + b64.replace(/\s+/g, '');
+                    }).catch(function () { item.style.display = 'none'; });
+                };
+                im.src = src;
+                item.appendChild(im);
+                item.onclick = function () { useExistingPhoto(im.src); };
+                box.appendChild(item);
+            });
+        }).catch(function () { wrap.style.display = 'none'; });
     }
 
     /* ---------- 选照片 ---------- */
