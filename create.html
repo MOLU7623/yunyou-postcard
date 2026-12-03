@@ -26,11 +26,11 @@
     .bc-postcode { display: flex; gap: 4px; }
     .bc-postcode i { width: 15px; height: 18px; border: 1px solid #333; border-radius: 2px; display: block; }
     .bc-stamp { width: 44px; height: 54px; border: 1px dashed #555; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #888; }
-    .bc-mid { position: relative; display: flex; margin-top: 14px; }
-    .bc-msg { width: 55%; padding-right: 12px; font-size: 13px; line-height: 1.9; color: #444; white-space: pre-wrap; word-break: break-word; }
-    .bc-addr { width: 45%; border-left: 1px solid #ddd; padding-left: 12px; }
-    .bc-line { border-bottom: 1px solid #333; height: 20px; margin-bottom: 10px; font-size: 13px; color: #222; }
-    .bc-zip { font-size: 10px; color: #777; text-align: right; }
+    .bc-mid { position: relative; display: flex; margin-top: 16px; height: 64%; }
+    .bc-msg { width: 55%; padding-right: 12px; font-size: 13px; line-height: 1.9; color: #444; white-space: pre-wrap; word-break: break-word; align-self: flex-start; }
+    .bc-addr { width: 45%; border-left: 1px solid #ddd; padding-left: 12px; display: flex; flex-direction: column; }
+    .bc-line { border-bottom: 1px solid #333; height: 22px; margin-bottom: 12px; font-size: 13px; color: #222; }
+    .bc-zip { font-size: 10px; color: #777; text-align: right; margin-top: auto; }
     .bc-qr { position: absolute; left: 18px; bottom: 14px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
     .bc-qr .qr-box { width: 54px; height: 54px; border: 2px solid #ff3b30; border-radius: 4px; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
     .bc-qr canvas { width: 46px; height: 46px; }
@@ -90,6 +90,7 @@
                     <div class="bc-msg" id="pvMsg">在这里写下你的寄语…</div>
                     <div class="bc-addr">
                         <div class="bc-line" id="pvTo">To: </div>
+                        <div class="bc-line"></div>
                         <div class="bc-line"></div>
                         <div class="bc-line"></div>
                         <div class="bc-zip">邮政编码</div>
@@ -420,8 +421,8 @@
         ctx.fillStyle = '#222';
         ctx.font = '30px -apple-system, "PingFang SC", sans-serif';
         ctx.fillText('To: ' + (document.getElementById('to').value.trim() || '远方的人'), addrX, midY + 24);
-        for (var li = 0; li < 3; li++) {
-            var ly = midY + 50 + li * 56;
+        for (var li = 0; li < 4; li++) {
+            var ly = midY + 50 + li * 52;
             ctx.beginPath(); ctx.moveTo(addrX, ly); ctx.lineTo(addrX + addrW, ly); ctx.stroke();
         }
         ctx.fillStyle = '#777';
