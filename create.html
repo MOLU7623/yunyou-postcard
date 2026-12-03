@@ -40,8 +40,11 @@
 
     .hint { text-align: center; font-size: 12px; color: #777; margin: 14px 0 24px; }
 
-    .pick { display: flex; align-items: center; justify-content: center; height: 54px; border: 1px dashed #3a3a3a; border-radius: 14px; background: #1a1a1a; color: #07c160; font-size: 15px; font-weight: 600; cursor: pointer; margin-bottom: 14px; }
+    .pick-group { margin-bottom: 14px; }
+    .pick { display: flex; align-items: center; justify-content: center; width: 100%; height: 52px; border: 1px dashed #3a3a3a; border-radius: 14px; background: #1a1a1a; color: #07c160; font-size: 15px; font-weight: 600; cursor: pointer; margin-bottom: 10px; font-family: inherit; }
+    .pick:last-child { margin-bottom: 0; }
     .pick input { display: none; }
+    .pick[disabled] { opacity: .4; cursor: default; }
     .lib-pick { margin: -2px 0 14px; }
     .lib-t { font-size: 12px; color: #888; margin-bottom: 10px; }
     .lib-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
@@ -108,13 +111,14 @@
         </div>
     </div>
 
-    <label class="pick">
-        <input type="file" id="file" accept="image/*">
-        ＋ 选一张照片
-    </label>
+    <div class="pick-group">
+        <button type="button" class="pick" id="pickLib">🖼️ 选用已上传图片</button>
+        <label class="pick">📷 拍摄<input type="file" id="fileCamera" accept="image/*" capture="environment"></label>
+        <label class="pick">🖼️ 从相册选取<input type="file" id="fileAlbum" accept="image/*"></label>
+    </div>
 
     <div class="lib-pick" id="libPick" style="display:none;">
-        <div class="lib-t">📷 也可以从已有作品里选一张照片</div>
+        <div class="lib-t">已上传的作品照片，点一张选用</div>
         <div class="lib-grid" id="libGrid"></div>
     </div>
 
@@ -306,8 +310,10 @@
         fetchList().then(function (raw) {
             var list = Array.isArray(raw) ? raw : (raw ? [raw] : []);
             list = list.filter(function (w) { return w && w.img; });
-            if (!list.length) { wrap.style.display = 'none'; return; }
+            var libBtn2 = document.getElementById('pickLib');
+            if (!list.length) { wrap.style.display = 'none'; if (libBtn2) libBtn2.style.display = 'none'; return; }
             wrap.style.display = 'block';
+            if (libBtn2) libBtn2.style.display = 'flex';
             list.forEach(function (w) {
                 var thumb = w.thumb || w.img;
                 var src = /^https?:\/\//i.test(thumb) ? thumb : './data/' + thumb;
@@ -332,11 +338,9 @@
     }
 
     /* ---------- 选照片 ---------- */
-    document.getElementById('file').addEventListener('change', function (e) {
-        var f = e.target.files && e.target.files[0];
-        e.target.value = '';
-        if (!f) return;
-        compressImage(f, 1280, 0.86).then(function (dataUrl) {
+    function handlePickedFile(file) {
+        if (!file) return;
+        compressImage(file, 1280, 0.86).then(function (dataUrl) {
             var im = new Image();
             im.onload = function () {
                 photo = im;
@@ -351,6 +355,29 @@
         }).catch(function () {
             alert('这张照片读不出来（常见于 iPhone 的 HEIC / 实况照片，或超大原图）。\n\n办法：在相册里打开这张，截个图再用截图；或者先导出成 JPG 再选。');
         });
+    }
+    function bindFileInput(id) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('change', function (e) {
+            var f = e.target.files && e.target.files[0];
+            e.target.value = '';
+            handlePickedFile(f);
+        });
+    }
+    bindFileInput('fileCamera');
+    bindFileInput('fileAlbum');
+
+    var libBtn = document.getElementById('pickLib');
+    if (libBtn) libBtn.addEventListener('click', function () {
+        var wrap = document.getElementById('libPick');
+        if (!wrap) return;
+        if (wrap.style.display === 'none') {
+            wrap.style.display = 'block';
+            wrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else {
+            wrap.style.display = 'none';
+        }
     });
 
     /* ---------- 背面红框里画山歌码 ---------- */
