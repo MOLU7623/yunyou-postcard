@@ -19,7 +19,8 @@
     .card.flipped .back { opacity: 1; pointer-events: auto; }
     .face { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; transition: opacity .3s ease; box-shadow: 0 12px 34px rgba(0,0,0,.5); }
     .front { opacity: 1; background-color: #242424; background-position: center; background-size: contain; background-repeat: no-repeat; display: flex; align-items: center; justify-content: center; }
-    .front span { font-size: 15px; color: rgba(255,255,255,.72); text-shadow: 0 2px 10px rgba(0,0,0,.6); }
+    .front span { font-size: 15px; color: rgba(255,255,255,.72); text-shadow: 0 2px 10px rgba(0,0,0,.6); position: relative; }
+    .front img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: none; }
     .back { opacity: 0; pointer-events: none; background: #fff; color: #222; padding: 12px; display: block; }
     .bc-frame { position: absolute; inset: 8px; border: 1.5px solid #222; border-radius: 6px; pointer-events: none; }
     .bc-top { position: relative; display: flex; justify-content: space-between; align-items: flex-start; }
@@ -79,7 +80,7 @@
 
     <div class="cardbox">
         <div class="card" id="card">
-            <div class="face front" id="front"><span id="frontHint">↓ 先选一张照片</span></div>
+            <div class="face front" id="front"><img id="frontImg" alt="明信片照片"><span id="frontHint">↓ 先选一张照片</span></div>
             <div class="face back">
                 <div class="bc-frame"></div>
                 <div class="bc-top">
@@ -251,7 +252,8 @@
             var im = new Image();
             im.onload = function () {
                 photo = im;
-                front.style.backgroundImage = 'url("' + dataUrl + '")';
+                var fim = document.getElementById('frontImg');
+                if (fim) { fim.src = dataUrl; fim.style.display = 'block'; }
                 frontHint.style.display = 'none';
                 card.classList.remove('flipped');
                 lastBlob = null;
