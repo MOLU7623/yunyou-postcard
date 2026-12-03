@@ -48,8 +48,9 @@
     .lib-pick { margin: -2px 0 14px; }
     .lib-t { font-size: 12px; color: #888; margin-bottom: 10px; }
     .lib-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-    .lib-item { aspect-ratio: 100 / 64; border-radius: 10px; overflow: hidden; background: #1a1a1a; border: 1px solid #2a2a2a; cursor: pointer; }
+    .lib-item { position: relative; aspect-ratio: 100 / 64; border-radius: 10px; overflow: hidden; background: #1a1a1a; border: 1px solid #2a2a2a; cursor: pointer; }
     .lib-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .lib-item .cap { position: absolute; left: 0; right: 0; bottom: 0; font-size: 10px; color: #fff; background: linear-gradient(transparent, rgba(0,0,0,.65)); padding: 12px 6px 4px; text-align: center; }
 
     .field { width: 100%; background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 12px; color: #eee; font-size: 14px; padding: 13px 14px; margin-bottom: 12px; font-family: inherit; }
     .field::placeholder { color: #666; }
@@ -112,9 +113,15 @@
     </div>
 
     <div class="pick-group">
+        <button type="button" class="pick" id="pickMat">🎨 素材库照片</button>
         <button type="button" class="pick" id="pickLib">🖼️ 选用已上传图片</button>
         <label class="pick">📷 拍摄<input type="file" id="fileCamera" accept="image/*" capture="environment"></label>
         <label class="pick">🖼️ 从相册选取<input type="file" id="fileAlbum" accept="image/*"></label>
+    </div>
+
+    <div class="lib-pick" id="matPick" style="display:none;">
+        <div class="lib-t">海岛素材库，点一张选用</div>
+        <div class="lib-grid" id="matGrid"></div>
     </div>
 
     <div class="lib-pick" id="libPick" style="display:none;">
@@ -249,6 +256,7 @@
     }
     renderSongList();
     applySongAudio();
+    loadMaterials();
     loadExistingPhotos();
 
     /* ---------- 图片解码：canvas 压成 JPEG dataURL（兼容旧 WebView、修正 EXIF 方向） ---------- */
@@ -296,6 +304,44 @@
         };
         im.onerror = function () { alert('这张照片暂时读不出来，换一张试试。'); };
         im.src = src;
+    }
+
+    function loadMaterials() {
+        var wrap = document.getElementById('matPick');
+        var box = document.getElementById('matGrid');
+        if (!wrap || !box) return;
+        function fetchJson(p) {
+            return fetch('./' + p, { cache: 'no-store' })
+                .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+                .catch(function () { return ghReadJSON(p); });
+        }
+        Promise.all([fetchJson('materials/manifest.json'), fetchJson('materials/labels.json')])
+            .then(function (res) {
+                var manifest = res[0], labels = res[1] || {};
+                var files = (manifest && manifest.files) || [];
+                var matBtn = document.getElementById('pickMat');
+                if (!files.length) { wrap.style.display = 'none'; if (matBtn) matBtn.style.display = 'none'; return; }
+                wrap.style.display = 'block';
+                files.forEach(function (name) {
+                    var src = './materials/' + name;
+                    var item = document.createElement('div');
+                    item.className = 'lib-item';
+                    var im = document.createElement('img');
+                    im.alt = labels[name] || name;
+                    im.src = src;
+                    var cap = document.createElement('div');
+                    cap.className = 'cap';
+                    cap.textContent = labels[name] || name;
+                    item.appendChild(im); item.appendChild(cap);
+                    item.onclick = function () { useExistingPhoto(src); };
+                    box.appendChild(item);
+                });
+            })
+            .catch(function () {
+                wrap.style.display = 'none';
+                var matBtn = document.getElementById('pickMat');
+                if (matBtn) matBtn.style.display = 'none';
+            });
     }
 
     function loadExistingPhotos() {
@@ -367,6 +413,18 @@
     }
     bindFileInput('fileCamera');
     bindFileInput('fileAlbum');
+
+    var matBtn = document.getElementById('pickMat');
+    if (matBtn) matBtn.addEventListener('click', function () {
+        var wrap = document.getElementById('matPick');
+        if (!wrap) return;
+        if (wrap.style.display === 'none') {
+            wrap.style.display = 'block';
+            wrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else {
+            wrap.style.display = 'none';
+        }
+    });
 
     var libBtn = document.getElementById('pickLib');
     if (libBtn) libBtn.addEventListener('click', function () {
