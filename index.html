@@ -120,14 +120,16 @@
 
     /* 曲目清单：与 data/songs.json 保持一致 */
     var SONGS = [
-        { id: 'dh1', title: '对花调前半 ①', audio: 'songs/song1.m4a' },
-        { id: 'dh2', title: '对花调前半 ②', audio: 'songs/song2.m4a' },
-        { id: 'nan', title: '基本男调 · 山歌好唱口难开', audio: 'songs/song3.m4a' },
-        { id: 'yz',  title: '瀛洲非遗歌三', audio: 'songs/song4.m4a' },
-        { id: 'g5',  title: '潮水娘娘', audio: 'songs/song5.mp3' },
+        { id: 'dh1',  title: '对花调前半 ①', audio: 'songs/song1.m4a' },
+        { id: 'dh2',  title: '对花调前半 ②', audio: 'songs/song2.m4a' },
+        { id: 'nan',  title: '基本男调 · 山歌好唱口难开', audio: 'songs/song3.m4a' },
+        { id: 'yz', title: '瀛洲非遗歌三', audio: 'songs/song4.m4a' },
+        { id: 'g5', title: '潮水娘娘 · 女版', audio: 'songs/song5.mp3' },
+        { id: 'g5m', title: '潮水娘娘 · 男版', audio: 'songs/song10.m4a' },
         { id: 'jl',  title: '六个娇娘', audio: 'songs/song6.m4a' },
         { id: 'yg',  title: '倚栏杆调', audio: 'songs/song7.m4a' },
-        { id: 'fz',  title: '纺纱歌', audio: 'songs/song8.m4a' }
+        { id: 'fz',  title: '纺纱歌', audio: 'songs/song8.m4a' },
+        { id: 'sk',  title: '山歌好唱口难开', audio: 'songs/song9.m4a' }
     ];
     function songById(id) {
         for (var i = 0; i < SONGS.length; i++) if (SONGS[i].id === id) return SONGS[i];
