@@ -20,7 +20,8 @@
     .face { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; transition: opacity .3s ease; box-shadow: 0 12px 34px rgba(0,0,0,.5); }
     .front { opacity: 1; background-color: #242424; background-position: center; background-size: cover; background-repeat: no-repeat; display: flex; align-items: center; justify-content: center; }
     .front span { font-size: 15px; color: rgba(255,255,255,.72); text-shadow: 0 2px 10px rgba(0,0,0,.6); position: relative; }
-    .front img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
+    .front img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: none; }
+    .front img.bg { object-fit: cover; filter: blur(18px) brightness(.72); transform: scale(1.12); }
     .back { opacity: 0; pointer-events: none; background: #fff; color: #222; padding: 12px; display: block; }
     .bc-frame { position: absolute; inset: 8px; border: 1.5px solid #222; border-radius: 6px; pointer-events: none; }
     .bc-top { position: relative; display: flex; justify-content: space-between; align-items: flex-start; }
@@ -89,7 +90,7 @@
 
     <div class="cardbox">
         <div class="card" id="card">
-            <div class="face front" id="front"><img id="frontImg" alt="明信片照片"><span id="frontHint">↓ 先选一张照片</span></div>
+            <div class="face front" id="front"><img id="frontBg" class="bg" alt=""><img id="frontImg" alt="明信片照片"><span id="frontHint">↓ 先选一张照片</span></div>
             <div class="face back">
                 <div class="bc-frame"></div>
                 <div class="bc-top">
@@ -296,6 +297,8 @@
             photo = im;
             var fim = document.getElementById('frontImg');
             if (fim) { fim.src = src; fim.style.display = 'block'; }
+            var fbg = document.getElementById('frontBg');
+            if (fbg) { fbg.src = src; fbg.style.display = 'block'; }
             frontHint.style.display = 'none';
             card.classList.remove('flipped');
             lastBlob = null;
@@ -351,6 +354,8 @@
                 photo = im;
                 var fim = document.getElementById('frontImg');
                 if (fim) { fim.src = dataUrl; fim.style.display = 'block'; }
+                var fbg2 = document.getElementById('frontBg');
+                if (fbg2) { fbg2.src = dataUrl; fbg2.style.display = 'block'; }
                 frontHint.style.display = 'none';
                 card.classList.remove('flipped');
                 lastBlob = null;
@@ -476,9 +481,25 @@
         ctx.fillStyle = '#1a1a1a';
         ctx.fillRect(0, 0, W, H);
         if (photo) {
-            var scale = Math.max(W / photo.width, FH / photo.height);
-            var dw = photo.width * scale, dh = photo.height * scale;
-            ctx.drawImage(photo, (W - dw) / 2, (FH - dh) / 2, dw, dh);
+            /* 底：同一张照片铺满后重度模糊，作为完整照片的背景 */
+            var scB = Math.max(W / photo.width, FH / photo.height);
+            var bw = photo.width * scB, bh = photo.height * scB;
+            var tmp = document.createElement('canvas');
+            tmp.width = 64; tmp.height = 43;
+            var tctx = tmp.getContext('2d');
+            var scS = Math.max(64 / photo.width, 43 / photo.height);
+            tctx.drawImage(photo, (64 - photo.width * scS) / 2, (43 - photo.height * scS) / 2, photo.width * scS, photo.height * scS);
+            ctx.drawImage(tmp, (W - bw) / 2, (FH - bh) / 2, bw, bh);
+            ctx.fillStyle = 'rgba(0,0,0,.28)';
+            ctx.fillRect(0, 0, W, FH);
+            /* 面：整张照片按原比例完整放下，不裁切 */
+            var scF = Math.min(W / photo.width, FH / photo.height);
+            var fw = photo.width * scF, fh = photo.height * scF;
+            var fx = (W - fw) / 2, fy = (FH - fh) / 2;
+            ctx.drawImage(photo, fx, fy, fw, fh);
+            ctx.strokeStyle = 'rgba(255,255,255,.9)';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(fx, fy, fw, fh);
         } else {
             ctx.fillStyle = '#2a2a2a';
             ctx.fillRect(0, 0, W, FH);
